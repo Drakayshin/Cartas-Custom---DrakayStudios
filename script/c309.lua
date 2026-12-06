@@ -19,7 +19,7 @@ end
 s.listed_series={SET_NUMBER_C,SET_CXYZ}
 function s.filter1(c,e,tp)
 	local pg=aux.GetMustBeMaterialGroup(tp,Group.FromCards(c),tp,nil,nil,REASON_XYZ)
-	return (#pg<=0 or (#pg==1 and pg:IsContains(c))) and c:IsFaceup() and  c:IsType(TYPE_XYZ) and Duel.IsExistingMatchingCard(s.filter2,tp,LOCATION_EXTRA,0,1,nil,e,tp,c,c:GetRace(),pg)
+	return (#pg<=0 or (#pg==1 and pg:IsContains(c))) and c:IsFaceup() and c:IsType(TYPE_XYZ) and Duel.IsExistingMatchingCard(s.filter2,tp,LOCATION_EXTRA,0,1,nil,e,tp,c,c:GetRace(),pg)
 end
 function s.filter2(c,e,tp,mc,rc,pg)
 	if c.rum_limit and not c.rum_limit(mc,e) then return false end
@@ -44,7 +44,13 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		sc:SetMaterial(tc)
 		Duel.Overlay(sc,tc)
 		Duel.SpecialSummon(sc,SUMMON_TYPE_XYZ,tp,tp,false,false,POS_FACEUP)
-        sc:CompleteProcedure()
+		sc:CompleteProcedure()
+		--	*Acomplar esta carta
+		local c=e:GetHandler()
+			if c:IsRelateToEffect(e) then
+				c:CancelToGrave()
+				Duel.Overlay(sc,c)
+			end
         local c=e:GetHandler()
         --  *Negar efecto de indestructible en batalla
         local e0=Effect.CreateEffect(c)

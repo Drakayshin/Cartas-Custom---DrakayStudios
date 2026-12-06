@@ -40,7 +40,7 @@ function s.initial_effect(c)
 	e3:SetRange(LOCATION_MZONE)
     e3:SetTargetRange(0,LOCATION_MZONE)
     e3:SetCondition(function(e) return e:GetHandler():GetOverlayGroup():IsExists(Card.IsCode,1,nil,57707471) end)
-	e3:SetTarget(function(e,c) return c:IsFaceup() and c:IsSummonLocation(LOCATION_EXTRA) end)
+	e3:SetTarget(function(e,c) return c:IsFaceup() and c:IsType(TYPE_RITUAL|TYPE_FUSION|TYPE_SYNCHRO|TYPE_XYZ|TYPE_PENDULUM) end)
 	e3:SetValue(POS_FACEUP_DEFENSE)
 	c:RegisterEffect(e3)
 end
