@@ -5,35 +5,34 @@ function s.initial_effect(c)
     --  *Invocación por Xyz
 	c:EnableReviveLimit()
 	Xyz.AddProcedure(c,nil,7,3)
-	--  Efecto 0: Ganat ATK
+	--	Efecto 0: Inafectada por efectos de monstruos
 	local e0=Effect.CreateEffect(c)
 	e0:SetType(EFFECT_TYPE_SINGLE)
-	e0:SetCode(EFFECT_UPDATE_ATTACK)
+	e0:SetCode(EFFECT_IMMUNE_EFFECT)
 	e0:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
 	e0:SetRange(LOCATION_MZONE)
-	e0:SetValue(function(e,c) return c:GetOverlayCount()*500 end)
+	e0:SetValue(function(e,te) return te:IsMonsterEffect() and te:GetOwner()~=e:GetOwner() end)
 	c:RegisterEffect(e0)
-	--  Efecto 1: Destruir e Infligir daño por efecto
+	--  Efecto 1: Ganat ATK
 	local e1=Effect.CreateEffect(c)
-	e1:SetCategory(CATEGORY_DESTROY)
-	e1:SetType(EFFECT_TYPE_QUICK_O)
-	e1:SetCode(EVENT_FREE_CHAIN)
+	e1:SetType(EFFECT_TYPE_SINGLE)
+	e1:SetCode(EFFECT_UPDATE_ATTACK)
+	e1:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
 	e1:SetRange(LOCATION_MZONE)
-	e1:SetCountLimit(1)
-	e1:SetCost(Cost.DetachFromSelf(1))
-	e1:SetTarget(s.destg)
-	e1:SetOperation(s.desop)
-    c:RegisterEffect(e1)
-    --  Efecto 2: Efectos ganados por Material - Inafectado por efectos de monstruos
-    local e2=Effect.CreateEffect(c)
-	e2:SetType(EFFECT_TYPE_SINGLE)
-	e2:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
-	e2:SetCode(EFFECT_IMMUNE_EFFECT)
-    e2:SetRange(LOCATION_MZONE)
-    e2:SetCondition(function(e) return e:GetHandler():GetOverlayGroup():IsExists(Card.IsCode,1,nil,57707471) end)
-	e2:SetValue(s.immval)
-    c:RegisterEffect(e2)
-    --  Efecto 3°: Efectos ganados por Material - Cambiar la Posición de batalla
+	e1:SetValue(function(e,c) return c:GetOverlayCount()*1000 end)
+	c:RegisterEffect(e1)
+	--  Efecto 2: Destruir e Infligir daño por efecto
+	local e2=Effect.CreateEffect(c)
+	e2:SetDescription(aux.Stringid(id,0))
+	e2:SetCategory(CATEGORY_DESTROY)
+	e2:SetType(EFFECT_TYPE_QUICK_O)
+	e2:SetCode(EVENT_FREE_CHAIN)
+	e2:SetRange(LOCATION_MZONE)
+	e2:SetCost(Cost.DetachFromSelf(2))
+	e2:SetTarget(s.destg)
+	e2:SetOperation(s.desop)
+	c:RegisterEffect(e2)
+    --  Efecto 3: Efectos ganados por Material - Cambiar la Posición de batalla
     local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_FIELD)
 	e3:SetCode(EFFECT_SET_POSITION)
@@ -43,9 +42,21 @@ function s.initial_effect(c)
 	e3:SetTarget(function(e,c) return c:IsFaceup() and c:IsType(TYPE_RITUAL|TYPE_FUSION|TYPE_SYNCHRO|TYPE_XYZ|TYPE_PENDULUM) end)
 	e3:SetValue(POS_FACEUP_DEFENSE)
 	c:RegisterEffect(e3)
+	--	Efecto 4: Cambiar la posición de batalla de los demás monstruos en el Campo
+	local e4=Effect.CreateEffect(c)
+	e4:SetDescription(aux.Stringid(id,1))
+	e4:SetCategory(CATEGORY_POSITION)
+	e4:SetType(EFFECT_TYPE_IGNITION)
+	e4:SetRange(LOCATION_MZONE)
+	e4:SetCondition(function(e) return e:GetHandler():GetOverlayGroup():IsExists(Card.IsCode,1,nil,57707471) end)
+	e4:SetCountLimit(1)
+	e4:SetCost(Cost.DetachFromSelf(1))
+	e4:SetTarget(s.postg)
+	e4:SetOperation(s.posop)
+	c:RegisterEffect(e4)
 end
 s.listed_names={57707471}
-    --  *EFECTO 1°
+    --  *EFECTO 2°
 function s.desfilter(c)
 	return c:IsDefensePos()
 end
@@ -62,14 +73,16 @@ function s.desop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Damage(1-tp,ct*500,REASON_EFFECT)
 	end
 end
-    --  *EFECTO 2°
-function s.immval(e,te)
-	local trig_loc,trig_pos=Duel.GetChainInfo(0,CHAININFO_TRIGGERING_LOCATION,CHAININFO_TRIGGERING_POSITION)
-	if not (te:IsMonsterEffect() and te:IsActivated() and trig_loc==LOCATION_MZONE) then return false end
-	local tc=te:GetHandler()
-	if not Duel.IsChainSolving() or (tc:IsRelateToEffect(te) and tc:IsFaceup() and tc:IsLocation(trig_loc)) then
-		return tc:IsDefensePos()
-	else
-		return trig_pos&POS_DEFENSE>0
-	end
+	--	*EFECTO 4°
+function s.postg(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return true end
+	local g=Duel.GetMatchingGroup(Card.IsCanTurnSet,tp,LOCATION_MZONE,LOCATION_MZONE,e:GetHandler())
+	Duel.SetOperationInfo(0,CATEGORY_POSITION,g,#g,tp,POS_FACEUP_DEFENSE)
+end
+function s.posop(e,tp,eg,ep,ev,re,r,rp)
+	local g=Duel.GetMatchingGroup(Card.IsCanTurnSet,tp,LOCATION_MZONE,LOCATION_MZONE,e:GetHandler())
+	Duel.ChangePosition(g,POS_FACEUP_DEFENSE)
+end
+function s.dcon(e)
+	return Duel.GetAttackTarget()==e:GetHandler()
 end

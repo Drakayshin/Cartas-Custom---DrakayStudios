@@ -19,7 +19,7 @@ function s.initial_effect(c)
 	e1:SetType(EFFECT_TYPE_IGNITION)
 	e1:SetRange(LOCATION_HAND|LOCATION_GRAVE)
 	e1:SetCountLimit(1,{id,0})
-	e1:SetCost(Cost.Reveal(function(c) return (c:IsSetCard({SET_NUMBER_C,SET_CXYZ})) end,nil,1,1,nil,LOCATION_EXTRA))
+	e1:SetCost(Cost.Reveal(function(c) return (c:IsSetCard({SET_NUMBER_C,SET_CXYZ})) end,nil,2,2,nil,LOCATION_EXTRA))
 	e1:SetTarget(s.sptg)
 	e1:SetOperation(s.spop)
 	c:RegisterEffect(e1)
@@ -40,6 +40,15 @@ function s.initial_effect(c)
 	local e2b=e2:Clone()
 	e2b:SetCode(EVENT_FLIP_SUMMON_SUCCESS)
 	c:RegisterEffect(e2b)
+	--	Efecto 3: Cambiar Tipo de Monstruo y Atributo de esta carta
+	local e3=Effect.CreateEffect(c)
+	e3:SetDescription(aux.Stringid(id,2))
+	e3:SetType(EFFECT_TYPE_IGNITION)
+	e3:SetRange(LOCATION_MZONE)
+	e3:SetCountLimit(1,{id,2})
+	e3:SetTarget(s.chth)
+	e3:SetOperation(s.chop)
+	c:RegisterEffect(e3)
 end
 s.listed_series={SET_CXYZ,SET_NUMBER_C,SET_XYZ}
 	--	*EFECTO 1°
@@ -66,5 +75,38 @@ function s.setop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,s.setfilter,tp,LOCATION_DECK|LOCATION_GRAVE|LOCATION_REMOVED,0,1,1,nil)
 	if #g>0 then
 		Duel.SSet(tp,g)
+	end
+end
+	--	*EFECTO 3°
+function s.chth(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return true end
+	local c=e:GetHandler()
+	local rc=Duel.AnnounceRace(tp,1,RACE_ALL)
+	local att=c:IsRaceExcept(rc) and Duel.AnnounceAttribute(tp,1,ATTRIBUTE_ALL) or c:AnnounceAnotherAttribute(tp)
+	e:SetLabel(rc,att)
+end
+function s.chop(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	if (not c:IsFaceup() and c:IsRelateToEffect(e)) then return end
+	local rc,att=e:GetLabel()
+	if c:IsRaceExcept(rc) then
+		--	*Cambiar Tipo
+		local e1=Effect.CreateEffect(c)
+		e1:SetType(EFFECT_TYPE_SINGLE)
+		e1:SetCode(EFFECT_CHANGE_RACE)
+		e1:SetProperty(EFFECT_FLAG_COPY_INHERIT)
+		e1:SetValue(rc)
+		e1:SetReset(RESETS_STANDARD_DISABLE_PHASE_END,2)
+		c:RegisterEffect(e1)
+	end
+	if c:IsAttributeExcept(att) then
+		-- *Cambiar Atributo
+		local e2=Effect.CreateEffect(c)
+		e2:SetType(EFFECT_TYPE_SINGLE)
+		e2:SetCode(EFFECT_CHANGE_ATTRIBUTE)
+		e2:SetProperty(EFFECT_FLAG_COPY_INHERIT)
+		e2:SetValue(att)
+		e2:SetReset(RESETS_STANDARD_DISABLE_PHASE_END,2)
+		c:RegisterEffect(e2)
 	end
 end
